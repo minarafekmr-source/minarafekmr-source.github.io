@@ -4,6 +4,10 @@ name: war73-screenshots
 on:
   workflow_dispatch:
     inputs:
+      direct_url:
+        description: 'Optional direct download URL (e.g. a current download*.mediafire.com link). Skips the MediaFire page scrape, which Cloudflare blocks on runners.'
+        required: false
+        default: ''
       clicks:
         description: 'Optional click script: "wait_seconds,x,y;wait_seconds,x,y" in screen pixels. Each click is followed by a screenshot.'
         required: false
@@ -19,13 +23,20 @@ jobs:
     steps:
       - name: Download War73 from the author's MediaFire link
         shell: pwsh
+        env:
+          DIRECT_URL: ${{ inputs.direct_url }}
         run: |
-          $page = (Invoke-WebRequest -UseBasicParsing -Uri 'https://www.mediafire.com/file/ur9mqqqavatb2p1/Victory_or_Death_-_War73.rar/file').Content
-          $m = [regex]::Match($page, 'https://download[^"''\s]+\.mediafire\.com/[^"''\s]+')
-          if (-not $m.Success) { Write-Error 'No direct MediaFire link found'; exit 1 }
-          Write-Host ("direct link host: " + ([uri]$m.Value).Host)
-          curl.exe -L --retry 3 -o war73.rar $m.Value
+          $link = $env:DIRECT_URL
+          if (-not $link) {
+            $page = (Invoke-WebRequest -UseBasicParsing -Uri 'https://www.mediafire.com/file/ur9mqqqavatb2p1/Victory_or_Death_-_War73.rar/file').Content
+            $m = [regex]::Match($page, 'https://download[^"''\s]+\.mediafire\.com/[^"''\s]+')
+            if (-not $m.Success) { Write-Error 'No direct MediaFire link found'; exit 1 }
+            $link = $m.Value
+          }
+          Write-Host ("direct link host: " + ([uri]$link).Host)
+          curl.exe -L --retry 3 -o war73.rar $link
           Get-Item war73.rar | Format-List Name,Length
+          if ((Get-Item war73.rar).Length -lt 1000000) { Write-Error 'war73.rar too small, download failed'; exit 1 }
       - name: Extract War73
         shell: pwsh
         run: |
