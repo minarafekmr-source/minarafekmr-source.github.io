@@ -52,6 +52,46 @@ jobs:
           Expand-Archive pack.zip -DestinationPath C:\pack -Force
           powershell -NoProfile -ExecutionPolicy Bypass -File C:\pack\Egypt73_Pack\install.ps1 -Variant A -Root "$env:GAME" -NoGui -NoLaunch
           Get-Content C:\pack\Egypt73_Pack\Egypt73_install_log.txt
+      - name: Seed Options.ini (800x600 windowed, low LOD)
+        shell: pwsh
+        run: |
+          $ini = @'
+AntiAliasing = 0
+BuildingOcclusion = no
+DrawScrollAnchor =
+DynamicLOD = no
+ExtraAnimations = yes
+GameSpyIPAddress = 0.0.0.0
+Gamma = 50
+IPAddress = 0.0.0.0
+IdealStaticGameLOD = Low
+LanguageFilter = false
+MoveScrollAnchor =
+MusicVolume = 0
+Resolution = 800 600
+Retaliation = yes
+SFX3DVolume = 79
+SFXVolume = 71
+ScrollFactor = 50
+SendDelay = no
+ShowSoftWaterEdge = no
+ShowTrees = yes
+StaticGameLOD = Low
+TextureReduction = 1
+UseAlternateMouse = no
+UseCloudMap = no
+UseDoubleClickAttackMove = no
+UseLightMap = no
+UseShadowDecals = no
+UseShadowVolumes = no
+VoiceVolume = 70
+'@
+          foreach ($d in @('Command and Conquer Generals Zero Hour Data','Command and Conquer Generals Data')) {
+            $dir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) $d
+            New-Item -ItemType Directory -Force $dir | Out-Null
+            Set-Content -Path (Join-Path $dir 'Options.ini') -Value $ini -Encoding ASCII
+          }
+          Get-ChildItem ([Environment]::GetFolderPath('MyDocuments')) -Recurse -Filter Options.ini | Select-Object FullName
       - name: Launch the game and take screenshots
         shell: pwsh
         env:
