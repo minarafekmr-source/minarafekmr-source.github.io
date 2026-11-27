@@ -83,6 +83,13 @@ jobs:
           Expand-Archive pack.zip -DestinationPath C:\pack -Force
           powershell -NoProfile -ExecutionPolicy Bypass -File C:\pack\Egypt73_Pack\install.ps1 -Variant A -Root "$env:GAME" -NoGui -NoLaunch
           Get-Content C:\pack\Egypt73_Pack\Egypt73_install_log.txt
+      - name: Install GenTool d3d8 hook
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://gentool.net/download/GenTool_v8.9.zip' -OutFile gentool.zip
+          Expand-Archive gentool.zip -DestinationPath C:\gentool -Force
+          Copy-Item C:\gentool\d3d8.dll "$env:GAME\d3d8.dll" -Force
+          Get-Item "$env:GAME\d3d8.dll" | Format-List Name, Length
       - name: Seed Options.ini (800x600 windowed, low LOD)
         shell: pwsh
         run: |
