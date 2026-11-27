@@ -24,7 +24,7 @@ body {
 .hero {
   background:
     linear-gradient(rgba(13, 21, 38, 0.82), rgba(13, 21, 38, 0.88)),
-    url("hero.png") center / cover no-repeat,
+    url("hero.jpg") center / cover no-repeat,
     var(--navy-deep);
   color: #fff;
   padding: 72px 24px 64px;
