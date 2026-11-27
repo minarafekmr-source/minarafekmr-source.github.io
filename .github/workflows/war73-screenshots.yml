@@ -1,0 +1,90 @@
+name: war73-screenshots
+# Runs War73 + the Egypt pack on a Windows runner and saves screenshots as artifacts.
+# UNTESTED. Private testing only: War73 is downloaded from the author's own MediaFire link into the runner and is not stored in the repo.
+on:
+  workflow_dispatch:
+    inputs:
+      clicks:
+        description: 'Optional click script: "wait_seconds,x,y;wait_seconds,x,y" in screen pixels. Each click is followed by a screenshot.'
+        required: false
+        default: ''
+      win_args:
+        description: 'generals.exe arguments'
+        required: false
+        default: '-win -noshellmap -xres 800 -yres 600'
+jobs:
+  shots:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Download War73 from the author's MediaFire link
+        shell: pwsh
+        run: |
+          $page = (Invoke-WebRequest -UseBasicParsing -Uri 'https://www.mediafire.com/file/ur9mqqqavatb2p1/Victory_or_Death_-_War73.rar/file').Content
+          $m = [regex]::Match($page, 'https://download[^"''\s]+\.mediafire\.com/[^"''\s]+')
+          if (-not $m.Success) { Write-Error 'No direct MediaFire link found'; exit 1 }
+          Write-Host ("direct link host: " + ([uri]$m.Value).Host)
+          curl.exe -L --retry 3 -o war73.rar $m.Value
+          Get-Item war73.rar | Format-List Name,Length
+      - name: Extract War73
+        shell: pwsh
+        run: |
+          choco install 7zip -y --no-progress | Out-Null
+          & "$env:ProgramFiles\7-Zip\7z.exe" x war73.rar -oC:\war73 -y | Select-Object -Last 5
+          $exe = Get-ChildItem C:\war73 -Recurse -Filter generals.exe | Select-Object -First 1
+          if (-not $exe) { Write-Error 'generals.exe not found'; exit 1 }
+          "GAME=$($exe.DirectoryName)" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: Download and install the Egypt pack
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://minarafekmr-source.github.io/downloads/Egypt73_Pack.zip' -OutFile pack.zip
+          Expand-Archive pack.zip -DestinationPath C:\pack -Force
+          powershell -NoProfile -ExecutionPolicy Bypass -File C:\pack\Egypt73_Pack\install.ps1 -Variant A -Root "$env:GAME" -NoGui -NoLaunch
+          Get-Content C:\pack\Egypt73_Pack\Egypt73_install_log.txt
+      - name: Launch the game and take screenshots
+        shell: pwsh
+        env:
+          CLICKS: ${{ inputs.clicks }}
+          WIN_ARGS: ${{ inputs.win_args }}
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          Add-Type @'
+          using System.Runtime.InteropServices;
+          public class M { [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);
+            [DllImport("user32.dll")] public static extern void mouse_event(int f,int x,int y,int d,int e); }
+          '@
+          function Shot($name) {
+            $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+            $bmp.Save("shots\$name.png"); $g.Dispose(); $bmp.Dispose()
+          }
+          Shot '00_desktop_before'
+          $p = Start-Process -FilePath "$env:GAME\generals.exe" -ArgumentList $env:WIN_ARGS.Split(' ') -WorkingDirectory $env:GAME -PassThru
+          foreach ($t in 15,30,45,60,90,120) { Start-Sleep -Seconds 15; Shot ("01_t{0}s" -f $t); if ($p.HasExited) { Write-Host "game exited, code $($p.ExitCode)"; break } }
+          $i = 2
+          if ($env:CLICKS) {
+            foreach ($c in $env:CLICKS.Split(';')) {
+              $f = $c.Split(',')
+              Start-Sleep -Seconds ([int]$f[0])
+              [M]::SetCursorPos([int]$f[1], [int]$f[2]); Start-Sleep -Milliseconds 300
+              [M]::mouse_event(2,0,0,0,0); Start-Sleep -Milliseconds 100; [M]::mouse_event(4,0,0,0,0)
+              Start-Sleep -Seconds 4; Shot ("{0:00}_click_{1}_{2}" -f $i, $f[1], $f[2]); $i++
+            }
+          }
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+      - name: Collect logs
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          Get-ChildItem "$env:USERPROFILE\Documents" -Recurse -Filter 'ReleaseCrashInfo*.txt' -ErrorAction SilentlyContinue | Copy-Item -Destination shots
+          Copy-Item C:\pack\Egypt73_Pack\Egypt73_install_log.txt shots -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: war73-screenshots
+          path: shots
+          retention-days: 7
