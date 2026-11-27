@@ -34,7 +34,7 @@ jobs:
             $link = $m.Value
           }
           Write-Host ("direct link host: " + ([uri]$link).Host)
-          curl.exe -L --retry 3 -o war73.rar $link
+          curl.exe -L --retry 10 --retry-all-errors --retry-delay 5 -C - -o war73.rar $link
           Get-Item war73.rar | Format-List Name,Length
           if ((Get-Item war73.rar).Length -lt 1000000) { Write-Error 'war73.rar too small, download failed'; exit 1 }
       - name: Extract War73
