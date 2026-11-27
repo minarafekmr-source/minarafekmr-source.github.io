@@ -71,6 +71,7 @@ jobs:
           Write-Host ("War73 dir: " + $war73dir)
           robocopy $war73dir $zh /E /MOVE /XD "Setup of Game" /NFL /NDL /NJH /NP | Out-Null
           if ($LASTEXITCODE -gt 7) { Write-Error "robocopy failed: $LASTEXITCODE"; exit 1 }
+          $global:LASTEXITCODE = 0
           Remove-Item C:\war73 -Recurse -Force -ErrorAction SilentlyContinue
           Get-PSDrive C, D | Format-Table Name, Free
           if (-not (Test-Path (Join-Path $zh 'generals.exe'))) { Write-Error 'generals.exe missing after overlay'; exit 1 }
