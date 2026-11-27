@@ -42,6 +42,8 @@ jobs:
         run: |
           choco install 7zip -y --no-progress | Out-Null
           & "$env:ProgramFiles\7-Zip\7z.exe" x war73.rar -oC:\war73 -y | Select-Object -Last 5
+          Remove-Item war73.rar -Force
+          Get-PSDrive C, D | Format-Table Name, Free
       - name: Install base game from bundled ISO and overlay War73
         shell: pwsh
         run: |
@@ -54,6 +56,8 @@ jobs:
           Write-Host ("setup: " + $setup.FullName)
           $sp = Start-Process -FilePath $setup.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-','/DIR=C:\GenZH' -Wait -PassThru
           Write-Host ("setup exit code: " + $sp.ExitCode)
+          Remove-Item C:\iso -Recurse -Force
+          Get-PSDrive C, D | Format-Table Name, Free
           reg query "HKLM\SOFTWARE\WOW6432Node\Electronic Arts\EA Games" /s 2>&1 | Out-File -Encoding utf8 C:\regdump.txt
           Get-Content C:\regdump.txt | Select-Object -First 40
           $cands = Get-ChildItem C:\GenZH -Recurse -Filter game.dat | ForEach-Object { $_.DirectoryName }
@@ -65,8 +69,10 @@ jobs:
           if (-not $war73exe) { Write-Error 'War73 generals.exe not found'; exit 1 }
           $war73dir = $war73exe.DirectoryName
           Write-Host ("War73 dir: " + $war73dir)
-          robocopy $war73dir $zh /E /NFL /NDL /NJH /NP | Out-Null
+          robocopy $war73dir $zh /E /MOVE /XD "Setup of Game" /NFL /NDL /NJH /NP | Out-Null
           if ($LASTEXITCODE -gt 7) { Write-Error "robocopy failed: $LASTEXITCODE"; exit 1 }
+          Remove-Item C:\war73 -Recurse -Force -ErrorAction SilentlyContinue
+          Get-PSDrive C, D | Format-Table Name, Free
           if (-not (Test-Path (Join-Path $zh 'generals.exe'))) { Write-Error 'generals.exe missing after overlay'; exit 1 }
           "GAME=$zh" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
       - name: Download and install the Egypt pack
