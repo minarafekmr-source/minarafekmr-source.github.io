@@ -145,7 +145,8 @@ jobs:
           }
           Shot '00_desktop_before'
           $p = Start-Process -FilePath "$env:GAME\generals.exe" -ArgumentList $env:WIN_ARGS.Split(' ') -WorkingDirectory $env:GAME -PassThru
-          foreach ($t in 15,30,45,60,90,120) { Start-Sleep -Seconds 15; Shot ("01_t{0}s" -f $t); if ($p.HasExited) { Write-Host "game exited, code $($p.ExitCode)"; break } }
+          $prev = 0
+          foreach ($t in 15,30,45,60,90,120,180,240,300) { Start-Sleep -Seconds ($t - $prev); $prev = $t; Shot ("01_t{0}s" -f $t); if ($p.HasExited) { Write-Host "game exited, code $($p.ExitCode)"; break } }
           $i = 2
           if ($env:CLICKS) {
             foreach ($c in $env:CLICKS.Split(';')) {
