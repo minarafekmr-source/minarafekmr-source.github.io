@@ -244,7 +244,7 @@ async function start(){
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
  if(cfg&&cfg.role!=='rep'){view={n:'owner',tab:'today'};render();mload()}
  else if(cfg){render();flush()}
- else{render();try{const r=await api({a:'names'});if(r.ok){names=r.names;viewerOn=!!r.viewer;ls.set('viewerOn',viewerOn);ls.set('names',names);if(!cfg)render()}}catch(e){}}
+ else{render();try{const r=await api({a:'names'});if(r.ok){names=r.names;viewerOn=!!r.viewer;ls.set('viewerOn',viewerOn);ls.set('names',names);const sel=$('#l_name');if(!cfg&&sel){const cur=sel.value;sel.innerHTML=names.concat(viewerOn?['مشاهد']:[]).concat(['المدير']).map(n=>'<option>'+esc(n)+'</option>').join('');if(cur&&[...sel.options].some(o=>o.text===cur))sel.value=cur}}}catch(e){}}
  window.addEventListener('online',()=>{online=true;flush()});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(cfg&&cfg.role==='rep')flush();else if(cfg&&cfg.role!=='rep'&&view.n==='owner')mload()}});
  setInterval(()=>{if(cfg&&cfg.role==='rep'&&!document.hidden&&view.n==='home')flush()},120000);
