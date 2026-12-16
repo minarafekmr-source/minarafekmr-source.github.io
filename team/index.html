@@ -183,7 +183,7 @@ function vLead(){const l=data.leads.find(x=>x.id===view.id);if(!l){view={n:'home
  const s=scr(l.stage);
  const SG=l.kind==='file'?STG:WK.map(x=>[x,'']);
  const head='<div class="top"><button class="lnk" data-act="go" data-v="home">→ رجوع</button>'+pill()+'</div><div class="hi" style="margin:4px 2px">'+esc(l.name)+'</div><div class="sub" style="margin:0 2px 6px">'+kindTag(l)+(l.kind==='file'?stTag(l.stage):'<span class="chip">'+esc(l.stage)+'</span>')+(l.product?' · '+esc(l.product):'')+(l.amount?' · '+esc(l.amount)+' ج':'')+'</div>';
- if(view.step==='v')return vVoice(l,head);
+ if(view.step==='v'||view.step==='q')return vVoice(l,head);
  if(view.step===2){
   return head+(view.oc?'<div class="card" style="background:var(--grnl)"><b>✓ اتسجل: '+esc(view.oc)+'</b></div>':'')+'<h2>العميل في مرحلة إيه؟</h2><div class="grid">'+SG.map(x=>'<button class="stg'+(view.stage===x[0]?' on':'')+(CLOSEDS.indexOf(x[0])>=0?' cl':'')+'" data-act="stg" data-s="'+x[0]+'"><bdi class="en">'+x[0]+'</bdi><span>'+x[1]+'</span></button>').join('')+'</div><label>عملت إيه مع العميل؟</label><textarea data-bind="text" placeholder="اكتب اللي حصل بالتفصيل">'+esc(view.text||'')+'</textarea>'+micBtn('text')+'<button class="btn" style="margin-top:14px" data-act="to3">'+(CLOSEDS.indexOf(view.stage)>=0?'حفظ وخلّص ✓':'التالي ←')+'</button>'}
  if(view.step===3){return head+'<h2>المتابعة الجاية إمتى؟</h2>'+chipsNext(view.next)+'<button class="btn" style="margin-top:16px" data-act="save3">حفظ وكمل ✓</button>'}
@@ -271,7 +271,7 @@ function micBtn(k){if(!SR)return '<div class="tiny mu" style="margin-top:6px">ا
  return view.rec===k?'<button class="mic" style="background:var(--redl);color:var(--red)" data-act="dict" data-k="'+k+'">'+ic('stop',18)+' وقّف</button><div class="tiny mu" id="live"></div>':'<button class="mic" data-act="dict" data-k="'+k+'">'+ic('mic',18)+' اتكلم بدل الكتابة</button>'}
 function vVoice(l,head){
  const NX=[['0','النهاردة'],['1','بكرة'],['2','بعد يومين'],['7','الأسبوع الجاي']];
- return head+'<div class="heard"><b>سمعت كده.</b> صحّح بضغطة لو محتاج، وبعدين احفظ. مفيش حاجة اتحفظت لسه.</div>'+
+ return head+(view.step==='q'?'<div class="heard"><b>اتسجلت: '+esc(view.oc||'')+'.</b> زوّد ملاحظة لو حابب، أو احفظ على طول. المرحلة زي ما هي إلا لو غيّرتها.</div>':'<div class="heard"><b>سمعت كده.</b> صحّح بضغطة لو محتاج، وبعدين احفظ. مفيش حاجة اتحفظت لسه.</div>')+
  '<label style="margin-top:6px">نتيجة المكالمة'+(view.heardOc?' <span class="chip amb">سمعتها</span>':'')+'</label><div class="chips sm">'+OC.map(o=>'<button data-act="vo" data-o="'+o[0]+'" class="'+(view.oc===o[0]?'on':'')+'">'+o[0]+'</button>').join('')+'</div>'+
  (view.oc?'':'<div class="tiny mu" style="margin:4px 2px">لو ما اخترتش نتيجة، مش هتتسجل مكالمة. الباقي هيتحفظ.</div>')+
  '<label>المرحلة'+(view.stageHeard?' <span class="chip amb">سمعتها</span>':'')+'</label><div class="chips sm">'+(l.kind==='file'?STG:WK.map(x=>[x,''])).map(x=>'<button data-act="stg" data-s="'+x[0]+'" class="'+(view.stage===x[0]?'on':'')+'" style="flex:1 1 44%"><bdi class="en" style="font-size:13px">'+x[0]+'</bdi> '+x[1]+'</button>').join('')+'</div>'+
@@ -304,7 +304,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='allLog'){view.all=true;render()}
  else if(a==='oc'){const l=data.leads.find(x=>x.id===view.id),t=todayS();const o=b.dataset.o;let next;
    if(o==='مش بيرد')next=addD(t,1);else if(o==='مؤجل')next=addD(t,2);
-   push({type:'logCall',leadId:l.id,outcome:o,next:next});toast('✓ اتسجل: '+o);view={n:'lead',id:l.id,step:2,oc:o,stage:l.stage,text:'',next:next||addD(t,1),time:''};render()}
+   push({type:'logCall',leadId:l.id,outcome:o,next:next});toast('✓ اتسجل: '+o);view={n:'lead',id:l.id,step:'q',oc:o,logged:o,stage:l.stage,text:'',next:next||l.next||'',time:''};render()}
  else if(a==='chgStage'){const l=data.leads.find(x=>x.id===view.id);view={n:'lead',id:l.id,step:2,oc:null,stage:l.stage,text:'',next:l.next&&l.next>=todayS()?l.next:addD(todayS(),1),time:l.time||''};render()}
  else if(a==='stg'){view.stage=b.dataset.s;render()}
  else if(a==='to3'){if(CLOSEDS.indexOf(view.stage)>=0){push({type:'update',leadId:view.id,stage:view.stage,text:view.text||''});toast('✓ اتحفظ');goNext()}else{view.step=3;render()}}
@@ -329,7 +329,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='vo'){view.oc=b.dataset.o;view.heardOc=false;if(view.nd==null||view.nd===''){if(view.oc==='مش بيرد'){view.nd=1;view.next=addD(todayS(),1)}else if(view.oc==='مؤجل'){view.nd=2;view.next=addD(todayS(),2)}}render()}
  else if(a==='vn'){view.nd=Number(b.dataset.d);view.next=addD(todayS(),view.nd);render()}
  else if(a==='vcancel'){view={n:'lead',id:view.id,step:1};render()}
- else if(a==='vsave'){const l=data.leads.find(x=>x.id===view.id);const nx=view.next||'';if(view.oc)push({type:'logCall',leadId:l.id,outcome:view.oc,next:nx||undefined});const op={type:'update',leadId:l.id,stage:view.stage,text:view.text||''};if(nx&&CLOSEDS.indexOf(view.stage)<0)op.next=nx;if(view.stage!==l.stage||op.text||op.next!==undefined)push(op);toast('✓ اتحفظ');goNext()}
+ else if(a==='vsave'){const l=data.leads.find(x=>x.id===view.id);const nx=view.next||'';if(view.oc&&!view.logged)push({type:'logCall',leadId:l.id,outcome:view.oc,next:nx||undefined});const op={type:'update',leadId:l.id,stage:view.stage,text:view.text||''};if(nx&&CLOSEDS.indexOf(view.stage)<0)op.next=nx;if(view.stage!==l.stage||op.text||op.next!==undefined)push(op);toast('✓ اتحفظ');goNext()}
  else if(a==='starSet'){const r2=await oapi({a:'starSet',name:$('#st_name').value,line:$('#st_line').value});if(r2){toast(r2.ok?'✓ اتحدد نجم اليوم':'ماتحفظش');mload()}}
  else if(a==='starClear'){const r2=await oapi({a:'starSet',name:'',line:''});if(r2){toast('✓ اتشال');mload()}}
  else if(a==='newsSet'){const r2=await oapi({a:'whatsnewSet',text:$('#news_t').value});if(r2){toast('✓ اتحفظ');mload()}}
