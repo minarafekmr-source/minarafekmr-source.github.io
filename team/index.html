@@ -126,7 +126,7 @@ function applyTheme(t,a){document.documentElement.setAttribute('data-theme',t===
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let cfg=ls.get('cfg',null),data=ls.get('data',null),queue=ls.get('q',[]),names=ls.get('names',[]),scripts=ls.get('scripts',[]);
-let fb=null,fbText='',recErr='';let viewerOn=ls.get('viewerOn',false),mg=null,room=null,view={n:'home'},online=true,flushing=false,loginErr='';
+let fb=null,fbText='',recErr='',askOut=false;let viewerOn=ls.get('viewerOn',false),mg=null,room=null,view={n:'home'},online=true,flushing=false,loginErr='';
 const WK=['جديد','كلمته','مهتم','مش مهتم','مؤجل','متابعة'];
 const STG=[['assessment','تقييم'],['reject','مرفوض'],['pending fraud','تحقيق'],['decision','قرار'],['fulfillment','تنفيذ'],['discussion','مناقشة'],['archive','أرشيف'],['booking','حجز']];
 const AR=Object.fromEntries(STG);
@@ -365,7 +365,7 @@ function render(){const a=$('#app');let h;
  if(!cfg)h=vLogin();
  else if(cfg.role!=='rep')h=view.n==='room'?vRoom():vOwner();
  else h=view.n==='cele'?vCele():view.n==='lead'?vLead():view.n==='add'?vAdd():view.n==='end'?vEnd():view.n==='leads'?vLeads():view.n==='assist'?vAssist():view.n==='data'?vData():view.n==='ios'?vIos():vHome();
- a.innerHTML='<div class="screen">'+h+'</div>'+''+(fb?fbSheet():'');window.scrollTo(0,0);if(fb){const f=$('#fbtxt');if(f)f.focus()}}
+ a.innerHTML='<div class="screen">'+h+'</div>'+(askOut?'<div class="sheet" data-act="outNo"><div data-stop="1"><b>تسجيل الخروج؟</b><div class="tiny mu" style="margin:6px 0 12px">هتحتاج تكتب الكود تاني لما ترجع.</div><div class="row"><button class="btn sm" data-act="outYes">خروج</button><button class="btn g sm" data-act="outNo">إلغاء</button></div></div></div>':'')+(fb?fbSheet():'');window.scrollTo(0,0);if(fb){const f=$('#fbtxt');if(f)f.focus()}}
 function csv(head,rows){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';return '\ufeff'+[head].concat(rows).map(r=>r.map(q).join(',')).join('\r\n')}
 function dl(name,text){const b=new Blob([text],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},500)}
 async function mload(){try{const r=await api({a:'mgr',t:cfg.token});if(r.err==='auth')return logout();if(r.ok){mg=r;scripts=r.scripts}}catch(e){toast('مفيش نت')}render()}
@@ -439,7 +439,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='approveSw'){const rr=await oapi({a:'setting',key:'approve',value:mg.approve==='نعم'?'لا':'نعم'});if(rr){mg.approve=rr.approve;render()}}
  else if(a==='login'){const n=$('#l_name').value,c=$('#l_code').value.trim();if(!c)return;b.disabled=true;b.textContent='…';
    try{const r=await api({a:'login',name:n,code:c});if(r.ok){cfg={token:r.token,role:r.role,name:r.name,seen:Date.now()};ls.set('cfg',cfg);loginErr='';view=r.role==='rep'?{n:'home'}:{n:'owner',tab:'today'};render();if(r.role!=='rep')mload();else flush()}else{loginErr=r.err==='locked'?'محاولات كتير. جرب بعد ١٠ دقايق':r.err==='pending'?'حسابك مستني موافقة مينا':'الاسم أو الكود غلط';render()}}catch(x){loginErr='مفيش اتصال بالنت';render()}}
- else if(a==='logout'){if(!confirm('تسجيل الخروج؟ هتحتاج تكتب الكود تاني لما ترجع.'))return;logout()}
+ else if(a==='logout'){askOut=true;render()}
+ else if(a==='outNo'){askOut=false;render()}
+ else if(a==='outYes'){askOut=false;logout();toast('اتقفل الحساب')}
  else if(a==='mtab'){view={n:'owner',tab:b.dataset.v};render()}
  else if(a==='mrefresh'){toast('بنحدّث…');mload()}
  else if(a==='noteRead'){const r=await oapi({a:'noteRead',id:b.dataset.id});if(r){mload()}}
