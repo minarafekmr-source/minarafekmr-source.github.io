@@ -47,8 +47,8 @@ h2{font-size:18px;margin:20px 2px 6px}
 .chip.red{background:var(--redl);color:#991b1b}.chip.grn{background:var(--grnl);color:#166534}.chip.amb{background:var(--ambl);color:#92400e}.chip.blu{background:var(--blul);color:#1e40af}
 .nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--ln);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
 .nav div{display:flex;max-width:520px;width:100%}
-.nav button{flex:1;background:none;padding:6px 2px;font-size:13px;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px}
-.nav button b{font-size:22px;line-height:1}.nav button.on{color:var(--p);font-weight:700}
+.nav button{flex:1;background:none;padding:6px 1px;font-size:11.5px;white-space:nowrap;letter-spacing:-.2px;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px}
+.nav button b{font-size:20px;line-height:1}.nav button.on{color:var(--p);font-weight:700}
 label{display:block;font-weight:600;margin:14px 2px 6px}
 input,textarea,select{width:100%;font:inherit;padding:14px;border-radius:14px;border:1.5px solid var(--ln);background:#fff;color:var(--tx);min-height:54px}
 textarea{min-height:90px;resize:none}input:focus,textarea:focus,select:focus{outline:none;border-color:var(--p)}
@@ -248,7 +248,7 @@ function libAnswer(q){const n=normq(q);const rows=(data&&data.scripts)||scripts|
  return null}
 function ask(q){const R=answerFor(q);if(R&&R.indexOf('مش فاهم السؤال')!==0){view.ans=R;view.ansSrc='';render();return}
  const L=libAnswer(q);if(L){view.ans=L.t;view.ansSrc=L.src;render();return}
- push({type:'feedback',text:q,screen:'سؤال من المساعد'});view.ans='';view.ansSrc='';view.n='sug';view.sug=q;toast('مش عندي إجابة معتمدة — بعتّه لمينا في الاقتراحات');render()}
+ push({type:'feedback',text:q,screen:'سؤال من المساعد'});view.ans='';view.ansSrc='';view.n='sug';view.sug='';toast('مش عندي إجابة معتمدة — بعتّه لمينا في الاقتراحات');render()}
 function statusChip(st){const v=String(st||'');if(/اتنفذ|اتنفّذ|اتعمل/.test(v))return '<span class="chip grn">اتنفّذ</span>';if(/بنشوفه|شغالين|تحت/.test(v))return '<span class="chip amb">بنشوفه</span>';if(/مش هنعمل|مرفوض/.test(v))return '<span class="chip red">'+esc(v)+'</span>';return '<span class="chip blu">وصل</span>'}
 function vSug(){const F=((data&&data.myFeedback)||[]);
  return '<div class="top"><div class="hi">الاقتراحات</div>'+pill()+'</div>'+
