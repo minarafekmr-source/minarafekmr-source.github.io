@@ -449,6 +449,35 @@ async function repShare(){
  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
  toast('نزلت الصورة — ابعتها في واتساب')}
 
+/* ===== نسبة استكمال الملف ===== */
+const FILE_FIELDS=[['phone','تليفون'],['amount','المبلغ'],['refno','رقم الملف'],['appno','رقم الطلب'],['nid','الرقم القومي'],['addr','العنوان'],['branch','الفرع']];
+function filePct(l){
+ let done=1,miss=[];                      // الاسم محسوب دايمًا
+ FILE_FIELDS.forEach(function(f){const v=l[f[0]];if(v!==undefined&&v!==null&&String(v).trim()!=='')done++;else miss.push(f[1])});
+ const st=String(l.stage||'');
+ const decided=(st==='decision'||st==='fulfillment'||st==='booking'||st==='discussion');
+ if(decided)done++;else miss.push('المرحلة توصل قرار');
+ if(st==='fulfillment'||st==='booking')done++;else miss.push('التنفيذ والحجز');
+ return {pct:done*10,miss:miss};
+}
+function filesCard(){
+ const L=((data&&data.leads)||[]).filter(function(l){return l.kind==='file'&&isOpen(l)}).map(function(l){return {l:l,p:filePct(l)}});
+ const near=L.filter(function(x){return x.p.pct>=70}).sort(function(a,b){return b.p.pct-a.p.pct});
+ if(!near.length)return '';
+ const groups=[[100,'جاهزة للتقفيل'],[90,'فاضل خطوة'],[80,'فاضل خطوتين'],[70,'فاضل تلاتة']];
+ let html='<div class="card" style="padding:12px 14px;margin:8px 0"><div class="sec"><b>ملفات على وشك التقفيل</b><span class="chip blu">'+near.length+'</span></div>';
+ groups.forEach(function(g){
+  const rows=near.filter(function(x){return x.p.pct===g[0]});
+  if(!rows.length)return;
+  html+='<div class="tiny mu" style="margin-top:10px">'+g[0]+'% · '+g[1]+'</div>';
+  rows.forEach(function(x){
+   const miss=x.p.miss.length?('فاضل: '+x.p.miss.join(' · ')):'مفيش ناقص';
+   html+='<button class="lead" style="width:100%;margin-top:6px" data-act="open" data-id="'+esc(x.l.id)+'"><div class="dtop"><b>'+esc(dn(x.l.name))+'</b><span class="chip '+(x.p.pct===100?'grn':'amb')+'">'+x.p.pct+'%</span></div><div class="tiny mu">'+esc(miss)+'</div></button>';
+  });
+ });
+ html+='</div>';
+ return html;
+}
 function vHome(){
  if(!data)return skelHome();
  const P=pending(),c=Object.assign({},calledToday(),queuedCalls()),done=Object.keys(c).length,tot=done+P.length,h=new Date().getHours();
@@ -459,7 +488,7 @@ function vHome(){
   hero='<div class="hero"><div class="k">'+(od?''+ic('warn',14)+' متأخر · ':'')+'كلّم دلوقتي</div><div class="n">'+esc(dn(l.name))+'</div><div class="m">'+stTag(l.stage)+(l.product?' · '+esc(l.product):'')+(l.amount?' · '+esc(fmtN(l.amount))+' ج':'')+'</div>'+(s.line?'<div class="say"><b>قول:</b> «'+esc(s.line)+'»</div>':'')+'<button class="btn w" data-act="open" data-id="'+esc(l.id)+'">'+ic('phone',20)+' ابدأ المكالمة</button></div>'}
  else hero='<div class="hero center" style="padding:28px 16px"><div class="big" style="color:#fde68a">'+ic('star',60)+'</div><div class="n">'+(done?'خلصت متابعات النهاردة':'مفيش متابعات النهاردة')+'</div><div class="m" style="margin-bottom:16px">'+(data.closed?'التقرير اتبعت. تسلم إيدك':'ضيف عملاء جداد أو اقفل يومك')+'</div><div class="row"><button class="btn w sm" data-act="go" data-v="add">'+ic('plus',20)+' عميل جديد</button>'+(data.closed?'':'<button class="btn w sm" data-act="go" data-v="end">'+ic('moon',20)+' قفل اليوم</button>')+'</div></div>';
  const rest=P.slice(1);
- return errBar()+'<div class="top"><div><div class="hi">'+hi+'</div><div class="sub">يومي · '+DAYS[new Date().getDay()]+' '+todayS().slice(8)+'/'+todayS().slice(5,7)+'</div></div>'+pill()+'</div>'+ringCard(done,tot)+nowCard()+(data.whatsnew?'<div class="news">الجديد في النسخة: '+esc(data.whatsnew)+'</div>':'')+profCard()+(/iPhone|iPad|iPod/.test(navigator.userAgent)?'<div class="center tiny" style="padding:2px 10px 0"><button class="lnk" data-act="go" data-v="ios">لو معاك آيفون</button></div>':'')+starCard()+boardCard()+myFbCard()+(data.email?'':'<div class="card" style="padding:12px 14px;margin:8px 0"><label style="margin-top:0">إيميلك (اختياري) — نبعتلك بيه يومك الساعة ٧ الصبح</label><div class="row"><input id="em_in" type="email" inputmode="email" placeholder="name@example.com" style="direction:ltr"><button class="btn sm" data-act="setEmail">حفظ</button></div></div>')+taskCards()+hero+(rest.length?'<h2>متابعات النهاردة ('+rest.length+')</h2>'+rest.map(row).join(''):'')+nav('home')}
+ return errBar()+'<div class="top"><div><div class="hi">'+hi+'</div><div class="sub">يومي · '+DAYS[new Date().getDay()]+' '+todayS().slice(8)+'/'+todayS().slice(5,7)+'</div></div>'+pill()+'</div>'+ringCard(done,tot)+nowCard()+filesCard()+(data.whatsnew?'<div class="news">الجديد في النسخة: '+esc(data.whatsnew)+'</div>':'')+profCard()+(/iPhone|iPad|iPod/.test(navigator.userAgent)?'<div class="center tiny" style="padding:2px 10px 0"><button class="lnk" data-act="go" data-v="ios">لو معاك آيفون</button></div>':'')+starCard()+boardCard()+myFbCard()+(data.email?'':'<div class="card" style="padding:12px 14px;margin:8px 0"><label style="margin-top:0">إيميلك (اختياري) — نبعتلك بيه يومك الساعة ٧ الصبح</label><div class="row"><input id="em_in" type="email" inputmode="email" placeholder="name@example.com" style="direction:ltr"><button class="btn sm" data-act="setEmail">حفظ</button></div></div>')+taskCards()+hero+(rest.length?'<h2>متابعات النهاردة ('+rest.length+')</h2>'+rest.map(row).join(''):'')+nav('home')}
 function wkStats(){const E=(data.log||[]).filter(e=>e.date>=addD(todayS(),-6));const C=E.filter(e=>e.kind==='مكالمة');return {calls:C.length,answered:C.filter(c=>['تم الرد','مهتم','مش مشتري'].indexOf(c.val)>=0).length,acts:E.filter(e=>e.kind==='إجراء').length,moves:E.filter(e=>e.kind==='مرحلة').length}}
 function answerFor(q){const t=todayS(),P=pending(),od=data.leads.filter(l=>l.next&&l.next<t),due=data.leads.filter(l=>l.next===t);
  const n=(q||'').trim();
